@@ -43,7 +43,7 @@ jest.mock('react-markdown', () => {
     return (
       <div 
         data-testid="react-markdown" 
-        data-remark-plugins={remarkPlugins?.length || 0}
+        data-remark-plugins={remarkPlugins?.join(',')}
       >
         {children}
       </div>
@@ -55,6 +55,11 @@ jest.mock('react-markdown', () => {
 jest.mock('remark-gfm', () => ({
   __esModule: true,
   default: 'mocked-remark-gfm-plugin',
+}))
+
+// The page test checks wiring. MarkdownRenderer.test.tsx runs the real plugins.
+jest.mock('../../../lib/tableOfContents', () => ({
+  remarkHeadingIds: 'mocked-heading-ids-plugin',
 }))
 
 // Mock CSS module
@@ -142,8 +147,10 @@ describe('BlogPost ([slug].tsx)', () => {
 
     const markdown = getByTestId('react-markdown')
     expect(markdown).toBeInTheDocument()
-    expect(markdown).toHaveTextContent(mockProps.content)
-    expect(markdown).toHaveAttribute('data-remark-plugins', '1') // remarkGfm plugin
+    expect(markdown.textContent).toBe(mockProps.content)
+    expect(markdown).toHaveAttribute(
+      'data-remark-plugins', 'mocked-remark-gfm-plugin,mocked-heading-ids-plugin'
+    )
   })
 
   test('should have correct main content structure', () => {
