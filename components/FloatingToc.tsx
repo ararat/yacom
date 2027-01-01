@@ -55,6 +55,7 @@ const FloatingToc: React.FC<{ toc: TOCItem[] }> = ({ toc }) => {
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         className={`${BUTTON} ${showTop && !open ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         aria-label="Back to top"
+        inert={!showTop || open}
         tabIndex={showTop && !open ? 0 : -1}
       >
         <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -64,19 +65,6 @@ const FloatingToc: React.FC<{ toc: TOCItem[] }> = ({ toc }) => {
 
       {hasToc && (
         <div className="relative">
-          <div
-            id="floating-toc"
-            className={`absolute right-0 bottom-full mb-3 overflow-y-auto overscroll-contain rounded-lg shadow-2xl origin-bottom-right transition-all duration-300 ease-out motion-reduce:transition-none ${
-              open ? 'opacity-100 scale-100 visible' : 'opacity-0 scale-0 invisible'
-            }`}
-            style={{ width: 'min(22rem, calc(100vw - 2rem))', maxHeight: 'calc(100dvh - 10rem)' }}
-          >
-            <TableOfContents
-              toc={toc}
-              collapsible={false}
-              onNavigate={() => setOpen(false)}
-            />
-          </div>
           <button
             ref={toggleRef}
             type="button"
@@ -94,6 +82,21 @@ const FloatingToc: React.FC<{ toc: TOCItem[] }> = ({ toc }) => {
               )}
             </svg>
           </button>
+          <div
+            id="floating-toc"
+            inert={!open}
+            tabIndex={-1}
+            className={`absolute right-0 bottom-full mb-3 overflow-y-auto overscroll-contain rounded-lg shadow-2xl origin-bottom-right transition-all duration-300 ease-out motion-reduce:transition-none ${
+              open ? 'opacity-100 scale-100' : 'opacity-0 scale-0 pointer-events-none'
+            }`}
+            style={{ width: 'min(22rem, calc(100vw - 2rem))', maxHeight: 'calc(100dvh - 10rem)' }}
+          >
+            <TableOfContents
+              toc={toc}
+              collapsible={false}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
         </div>
       )}
     </div>

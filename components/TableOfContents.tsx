@@ -1,5 +1,5 @@
-import React, { useState, useEffect} from 'react';
-import { TOCItem } from '../lib/tableOfContents';
+import React, { useState, useEffect } from 'react';
+import type { TOCItem } from '../lib/tableOfContents';
 
 interface TableOfContentsProps {
   toc: TOCItem[];
@@ -23,7 +23,9 @@ const TableOfContents: React.FC<TableOfContentsProps> = ({
   useEffect(() => {
     if (toc.length === 0) return;
 
-    const headingElements = toc.map(item => document.getElementById(item.id)).filter(Boolean);
+    const headingElements = toc
+      .map(item => document.getElementById(item.id))
+      .filter(element => element !== null);
     
     if (headingElements.length === 0) return;
 
@@ -61,16 +63,12 @@ const TableOfContents: React.FC<TableOfContentsProps> = ({
 
     window.addEventListener('scroll', handleScroll, { passive: true });
 
-    headingElements.forEach(element => {
-      if (element) observer.observe(element);
-    });
+    headingElements.forEach(element => observer.observe(element));
 
     return () => {
       window.removeEventListener('scroll', handleScroll);
       clearTimeout(scrollTimeout);
-      headingElements.forEach(element => {
-        if (element) observer.unobserve(element);
-      });
+      observer.disconnect();
     };
   }, [toc]);
 
@@ -81,9 +79,6 @@ const TableOfContents: React.FC<TableOfContentsProps> = ({
       return;
     }
 
-    // Prevent race conditions by temporarily disabling the intersection observer
-    const headingElements = toc.map(item => document.getElementById(item.id)).filter(Boolean);
-    
     // Calculate scroll position
     const elementTop = element.getBoundingClientRect().top + window.pageYOffset;
     const offsetTop = Math.max(0, elementTop - 140); // Account for fixed header + padding
@@ -91,6 +86,7 @@ const TableOfContents: React.FC<TableOfContentsProps> = ({
     // Set active ID immediately to prevent jumping
     setActiveId(id);
     onNavigate?.();
+    element.focus({ preventScroll: true });
     
     // Scroll to the element
     window.scrollTo({
@@ -115,11 +111,12 @@ const TableOfContents: React.FC<TableOfContentsProps> = ({
         <button
           onClick={() => handleHeadingClick(item.id)}
           className={`
-            block text-left transition-colors duration-200 hover:text-blue-600 dark:hover:text-blue-400 focus:outline-none focus:text-blue-600 dark:focus:text-blue-400
+            block text-left transition-colors duration-200 hover:text-blue-600 dark:hover:text-blue-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus:text-blue-600 dark:focus:text-blue-400
             ${levelClasses[item.level as keyof typeof levelClasses] || 'text-sm'}
             ${isActive ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-gray-700 dark:text-dark-text-secondary'}
           `}
           aria-label={`Go to ${item.title}`}
+          aria-current={isActive ? 'location' : undefined}
         >
           {item.title}
         </button>
@@ -166,6 +163,7 @@ const TableOfContents: React.FC<TableOfContentsProps> = ({
       )}
       <div
         id="toc-content"
+        inert={isCollapsed}
         className={`transition-all duration-300 ${isCollapsed ? 'max-h-0 opacity-0 overflow-hidden' : 'opacity-100'}`}
       >
         <ul className="space-y-0">

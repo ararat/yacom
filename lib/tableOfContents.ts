@@ -1,3 +1,9 @@
+import type { Root } from 'mdast';
+import { toString } from 'mdast-util-to-string';
+import remarkGfm from 'remark-gfm';
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+
 export interface TOCItem {
   id: string;
   title: string;
@@ -15,28 +21,35 @@ export function extractTableOfContents(markdown: string): TOCItem[] {
     return [];
   }
 
-  const headings: TOCItem[] = [];
-  
-  // Regex to match markdown headings (# ## ### etc.)
-  const headingRegex = /^(#{1,6})\s+(.+)$/gm;
-  let match;
+  const tree = unified().use(remarkParse).use(remarkGfm).parse(markdown);
+  return buildHierarchy(articleHeadings(tree).map(({ item }) => item));
+}
 
-  while ((match = headingRegex.exec(markdown)) !== null) {
-    const level = match[1].length; // Count # characters
-    const title = match[2].trim();
-    
-    // Generate URL-friendly ID from title
-    const id = generateHeadingId(title);
-    
-    headings.push({
-      id,
-      title,
-      level,
+// Use the same headings for the static TOC and the rendered article. A line
+// starting with "#" in a fenced code sample must never become a navigation target.
+function articleHeadings(tree: Root) {
+  const used = new Set<string>();
+  return tree.children
+    .filter(node => node.type === 'heading')
+    .map(node => {
+      const title = toString(node).trim();
+      const base = generateHeadingId(title) || 'section';
+      let id = base;
+      for (let n = 2; used.has(id); n++) id = `${base}-${n}`;
+      used.add(id);
+      return { node, item: { id, title, level: node.depth } };
     });
-  }
+}
 
-  // Build hierarchical structure
-  return buildHierarchy(headings);
+// Let react-markdown render the native heading level. The target can receive
+// focus on navigation without adding every heading to the normal Tab order.
+export function remarkHeadingIds() {
+  return (tree: Root) => {
+    for (const { node, item } of articleHeadings(tree)) {
+      node.data ??= {};
+      node.data.hProperties = { ...node.data.hProperties, id: item.id, tabIndex: -1 };
+    }
+  };
 }
 
 /**
